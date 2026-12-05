@@ -1,17 +1,34 @@
+/** 线上体检：脚本语法、卡池、试读条数、解锁器关键片段 */
 const https = require('https');
-const fs = require('fs');
+const vm = require('vm');
 
-https.get('https://lihaolong8517.github.io/beilin/', {
-  headers: { 'User-Agent': 'Mozilla/5.0', 'Cache-Control': 'no-cache' },
-}, (r) => {
-  let b = '';
-  r.on('data', (d) => { b += d; });
-  r.on('end', () => {
-    const loc = fs.readFileSync('index.html', 'utf8');
-    const m = b.match(/<script id="stele-data" type="application\/json">([\s\S]*?)<\/script>/);
-    console.log('status', r.statusCode, 'bytes', Buffer.byteLength(b), 'identical', b === loc);
-    console.log('试读条目', m ? JSON.parse(m[1]).length : 'n/a');
-    ['立即购买全本', 'wzyp.cn/item/rz5ro2', 'buy-qr.png', '已有访问码', 'unlock-panel']
-      .forEach((k) => console.log((b.includes(k) ? 'OK  ' : 'MISS'), k));
+const U = 'https://lihaolong8517.github.io/beilin/';
+
+function get(url) {
+  return new Promise((res, rej) => {
+    https.get(url, { headers: { 'User-Agent': 'Mozilla/5.0', 'Cache-Control': 'no-cache' } }, (r) => {
+      let b = '';
+      r.on('data', (d) => { b += d; });
+      r.on('end', () => res({ status: r.statusCode, body: b }));
+    }).on('error', rej);
   });
-}).on('error', (e) => console.log('ERR', e.message));
+}
+
+(async () => {
+  const home = await get(U);
+  const html = home.body;
+  console.log('首页', home.status, Buffer.byteLength(html), 'B');
+
+  const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  let bad = 0;
+  blocks.forEach((code, i) => {
+    try { new vm.Script(code, { filename: 'live-' + i }); } catch (e) { bad++; console.log('✘ 脚本', i + 1, '语法错误：', e.message); }
+  });
+  console.log('内联脚本 ' + blocks.length + ' 段，语法错误 ' + bad + ' 处');
+
+  console.log('tagOf 转义正确:', html.includes("replace(/\\+/g, '-')"));
+  console.log('试读条数:', JSON.parse(html.match(/<script id="stele-data" type="application\/json">([\s\S]*?)<\/script>/)[1]).length);
+
+  const keys = await get(U + 'keys.json');
+  console.log('keys.json', keys.status, JSON.parse(keys.body).length, '条');
+})();
