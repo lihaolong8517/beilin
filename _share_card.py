@@ -160,7 +160,7 @@ def build_vertical():
     y = qy + q.size[1] + 14
     tracked(d, cx, y, '微信扫码或长按识别', F(SONG, 26), INK, 4)
     y += 42
-    tracked(d, cx, y, '先免费看 5 通原文，凭访问码解锁全本', F(SONG, 22), SUB, 2)
+    tracked(d, cx, y, '上千通石碑、众多传承药方，持续免费更新中', F(SONG, 22), SUB, 2)
     y += 40
     tracked(d, cx, y, SHORT, F(HEI, 22), (122, 108, 86), 1)
     y += 40
@@ -189,7 +189,7 @@ def build_square():
     qx, qy = cx - q.size[0] // 2, 720
     img.paste(q, (qx, qy), q)
     y = qy + q.size[1] + 10
-    tracked(d, cx, y, '扫码 · 先看 5 通试读', F(SONG, 22), INK, 3)
+    tracked(d, cx, y, '上千通石碑 · 持续免费更新', F(SONG, 22), INK, 3)
     tracked(d, cx, y + 36, SHORT, F(HEI, 19), (122, 108, 86), 0)
 
     frame(img, m=38, gap=6)
@@ -207,7 +207,7 @@ def build_og():
     d.text((160, 92), '中医碑林 · 碑文图文对照册', font=F(SONG, 38), fill=INK)
     d.text((86, 196), '一百二十一通碑刻，二百一十七首方剂', font=F(SONG, 29), fill=SUB)
     d.text((86, 244), '原碑影像与释文逐条对照，附临床专科索引', font=F(SONG, 29), fill=SUB)
-    d.text((86, 312), '免费试读 5 通 · 凭访问码解锁全本', font=F(SONG, 29), fill=RED)
+    d.text((86, 308), '上千通石碑 · 众多传承药方 · 持续免费更新', font=F(SONG, 27), fill=RED)
     d.line([(86, 380), (700, 380)], fill=(200, 186, 160), width=1)
     d.text((86, 400), SHORT, font=F(HEI, 25), fill=(110, 96, 74))
     d.text((86, 446), '整理：现象话家　·　内容免费，随碑续录', font=F(SONG, 21), fill=SUB)
@@ -254,4 +254,5 @@ if __name__ == '__main__':
         print(p, os.path.getsize(p), 'B')
     allok = all(verify(p, URL, box) for p, box in built)
     print('二维码校验：', '全部通过' if allok else '有问题')
+
 
