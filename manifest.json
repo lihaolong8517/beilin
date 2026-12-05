@@ -1,0 +1,17 @@
+{
+  "name": "中医碑林 · 碑文图文对照册",
+  "short_name": "中医碑林",
+  "description": "121 通碑刻、217 首方剂，原碑影像与释文逐条对照。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f1e6",
+  "theme_color": "#9c221b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
