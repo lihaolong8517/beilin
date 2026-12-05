@@ -1,0 +1,60 @@
+# 备份与临时文件，不上传
+_backup/
+_tmp*
+*.bak
+_tmp_*.py
+
+# 网页版上传用的临时副本（内容与根目录重复）
+上传_GitHub/
+
+# 内部原始数据（OCR 导出，未整理）
+_碑文数据.json
+
+# 未在网页中引用的原碑切图（约 28 MB，网页加载不到）
+shot_big/
+
+# 系统文件
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 原始对照总表：含「存疑待确认」等未定稿内容，不公开
+碑文对照表.xlsx
+
+# 收款码原始海报（已裁成 sponsor/ 里的两张，源图无需上传）
+mm_facetoface_collect_qrcode_*.png
+1796368768812.jpg
+
+# 出售用 PDF（含买家水印，本地生成，勿上传）
+出售_碑文图文对照册/
+
+访问码.csv
+site.txt
+_verify_lock.js
+_check_locked.js
+make_locked.js
+_make_locked.ps1
+发码.bat
+碑文图文对照册_访问码版.html
+make_pdf.py
+_make_pdf.ps1
+生成出售PDF.bat
+
+_verify_live.js
+
+# ── 付费/试读版生成物与密钥清单（本地保留，不上传） ──
+碑文图文对照册.html
+index_free.html
+购买码.png
+make_free.js
+make_pdf.py
+_make_pdf.ps1
+生成出售PDF.bat
+
+_verify_free.js
+
+# 本地工具脚本（出码/同步/生成），只在本机用
+*.ps1
+*.bat
+_make_free.ps1
+
