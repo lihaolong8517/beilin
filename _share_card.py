@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""生成分享卡（竖版 1080×1620 / 方版 1080×1080 / OG 横版 1200×630）。
-二维码指向站点首页；生成后用 OpenCV 回读校验，错误码不会流出去。"""
+"""生成分享卡（竖版 1080×1720 / 方版 1080×1200 / OG 横版 1200×630）+ 独立二维码图。
+二维码按整数倍模块渲染、纯白方形底、留足静区；生成后用 OpenCV 在整图上回读校验
+（整图能识别，微信长按识别才靠谱）。"""
 import os
 import random
 
@@ -24,6 +25,7 @@ SONGB = 'C:/Windows/Fonts/simsunb.ttf'
 KAI = 'C:/Windows/Fonts/simkai.ttf'
 HEI = 'C:/Windows/Fonts/simhei.ttf'
 PHOTOS = ['P06', 'P12', 'P04']
+QR_DARK = (26, 22, 18)
 
 
 def F(path, size):
@@ -68,23 +70,19 @@ def seal(size=76):
     return img
 
 
-def qr_card(url, target, border=3, pad=14, radius=10):
-    """整数倍模块渲染：非整数缩放会让模块宽窄不一，扫不出来"""
+def qr_plain(url, target, border=4, pad=22):
+    """纯白方形底、四模块静区、整数倍模块。圆角遮罩会切掉静区，识别率会掉，这里不用。"""
     q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=1, border=border)
     q.add_data(url)
     q.make(fit=True)
     modules = q.modules_count + border * 2
-    scale = max(3, round(target / modules))
+    scale = max(4, round(target / modules))
     q.box_size = scale
-    qr = q.make_image(fill_color=(24, 20, 16), back_color=(255, 255, 255)).convert('RGB')
+    qr = q.make_image(fill_color=QR_DARK, back_color=(255, 255, 255)).convert('RGB')
     side = modules * scale
     card = Image.new('RGB', (side + pad * 2, side + pad * 2), (255, 255, 255))
     card.paste(qr, (pad, pad))
-    mask = Image.new('L', card.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, card.size[0] - 1, card.size[1] - 1], radius=radius, fill=255)
-    out = Image.new('RGBA', card.size, (0, 0, 0, 0))
-    out.paste(card, (0, 0), mask)
-    return out
+    return card
 
 
 def photo(name, w, h, focus=0.34):
@@ -119,6 +117,13 @@ def paste_shadow(img, card, x, y):
     img.paste(sh, (x - pad, y - pad), sh)
 
 
+def photo_strip(img, cx, y, pw, ph, gap):
+    total = (pw + 6) * 3 + gap * 2
+    left = cx - total // 2
+    for i, nm in enumerate(PHOTOS):
+        paste_shadow(img, photo(nm, pw, ph), left + i * (pw + 6 + gap), y)
+
+
 def stats_row(d, cx, y, items, gap=222, num=46, lbl=20):
     start = cx - (len(items) - 1) * gap / 2
     for i, (n, l) in enumerate(items):
@@ -128,15 +133,8 @@ def stats_row(d, cx, y, items, gap=222, num=46, lbl=20):
         d.text((x - d.textlength(l, font=fl) / 2, y + num + 16), l, font=fl, fill=SUB)
 
 
-def photo_strip(img, cx, y, pw, ph, gap):
-    total = (pw + 6) * 3 + gap * 2
-    left = cx - total // 2
-    for i, nm in enumerate(PHOTOS):
-        paste_shadow(img, photo(nm, pw, ph), left + i * (pw + 6 + gap), y)
-
-
 def build_vertical():
-    W, H = 1080, 1620
+    W, H = 1080, 1720
     img = paper(W, H)
     d = ImageDraw.Draw(img)
     cx = W // 2
@@ -148,20 +146,20 @@ def build_vertical():
     tracked(d, cx, 368, '碑文图文对照册', F(SONG, 30), SUB, 10)
     d.line([(cx - 250, 428), (cx + 250, 428)], fill=(186, 168, 132), width=1)
 
-    photo_strip(img, cx, 478, 292, 384, 24)
+    photo_strip(img, cx, 470, 292, 360, 24)
 
-    tracked(d, cx, 930, '碑石所载　方药所存', F(KAI, 34), (110, 92, 68), 6)
-    stats_row(d, cx, 1010, [('121', '通碑刻'), ('217', '首方剂'), ('7', '类体裁'), ('10', '科专科')])
-    d.line([(cx - 300, 1128), (cx + 300, 1128)], fill=(206, 192, 166), width=1)
+    tracked(d, cx, 886, '碑石所载　方药所存', F(KAI, 34), (110, 92, 68), 6)
+    stats_row(d, cx, 962, [('121', '通碑刻'), ('217', '首方剂'), ('7', '类体裁'), ('10', '科专科')])
+    d.line([(cx - 300, 1080), (cx + 300, 1080)], fill=(206, 192, 166), width=1)
 
-    q = qr_card(URL, 224)
-    qx, qy = cx - q.size[0] // 2, 1136
-    img.paste(q, (qx, qy), q)
+    q = qr_plain(URL, 330)
+    qx, qy = cx - q.size[0] // 2, 1104
+    img.paste(q, (qx, qy))
     y = qy + q.size[1] + 14
     tracked(d, cx, y, '微信扫码或长按识别', F(SONG, 26), INK, 4)
-    y += 42
+    y += 44
     tracked(d, cx, y, '上千通石碑、众多传承药方，持续免费更新中', F(SONG, 22), SUB, 2)
-    y += 40
+    y += 42
     tracked(d, cx, y, SHORT, F(HEI, 22), (122, 108, 86), 1)
     y += 40
     tracked(d, cx, y, '整理：现象话家　·　内容免费，随碑续录', F(SONG, 20), SUB, 2)
@@ -173,24 +171,26 @@ def build_vertical():
 
 
 def build_square():
-    W = H = 1080
+    W, H = 1080, 1200
     img = paper(W, H, seed=11)
     d = ImageDraw.Draw(img)
     cx = W // 2
     s = seal(66)
-    img.paste(s, (cx - 33, 66), s)
-    tracked(d, cx, 152, '中医碑林', F(KAI, 82), INK, 12)
-    tracked(d, cx, 268, '碑文图文对照册 · 一百二十一通', F(SONG, 24), SUB, 4)
+    img.paste(s, (cx - 33, 58), s)
+    tracked(d, cx, 144, '中医碑林', F(KAI, 82), INK, 12)
+    tracked(d, cx, 258, '碑文图文对照册 · 一百二十一通', F(SONG, 24), SUB, 4)
 
-    photo_strip(img, cx, 320, 206, 258, 16)
-    stats_row(d, cx, 620, [('121', '通碑刻'), ('217', '首方剂'), ('10', '科专科')], gap=228, num=42, lbl=19)
+    photo_strip(img, cx, 306, 206, 244, 16)
+    stats_row(d, cx, 588, [('121', '通碑刻'), ('217', '首方剂'), ('10', '科专科')], gap=228, num=42, lbl=19)
+    d.line([(cx - 300, 686), (cx + 300, 686)], fill=(206, 192, 166), width=1)
 
-    q = qr_card(URL, 190)
-    qx, qy = cx - q.size[0] // 2, 720
-    img.paste(q, (qx, qy), q)
+    q = qr_plain(URL, 280)
+    qx, qy = cx - q.size[0] // 2, 704
+    img.paste(q, (qx, qy))
     y = qy + q.size[1] + 10
-    tracked(d, cx, y, '上千通石碑 · 持续免费更新', F(SONG, 22), INK, 3)
-    tracked(d, cx, y + 36, SHORT, F(HEI, 19), (122, 108, 86), 0)
+    tracked(d, cx, y, '微信扫码或长按识别', F(SONG, 22), INK, 3)
+    tracked(d, cx, y + 34, '上千通石碑 · 持续免费更新', F(SONG, 20), SUB, 2)
+    tracked(d, cx, y + 66, SHORT, F(HEI, 18), (122, 108, 86), 0)
 
     frame(img, m=38, gap=6)
     p = os.path.join(OUT, '分享卡_方版.png')
@@ -212,12 +212,12 @@ def build_og():
     d.text((86, 400), SHORT, font=F(HEI, 25), fill=(110, 96, 74))
     d.text((86, 446), '整理：现象话家　·　内容免费，随碑续录', font=F(SONG, 21), fill=SUB)
 
-    pcard = photo('P12', 196, 262, 0.3)
-    paste_shadow(img, pcard, W - 196 - 6 - 92, 84)
+    pcard = photo('P12', 190, 250, 0.3)
+    paste_shadow(img, pcard, W - 190 - 6 - 92, 84)
 
-    q = qr_card(URL, 160)
-    qx, qy = W - q.size[0] - 84, 382
-    img.paste(q, (qx, qy), q)
+    q = qr_plain(URL, 170)
+    qx, qy = W - q.size[0] - 84, 368
+    img.paste(q, (qx, qy))
 
     frame(img, m=28, gap=5)
     p = os.path.join(OUT, 'og-1200x630.png')
@@ -225,34 +225,37 @@ def build_og():
     return p, (qx, qy, q.size[0], q.size[1])
 
 
-def verify(path, expect, box=None):
+def build_qr_standalone():
+    card = qr_plain(URL, 480, pad=32)
+    p = os.path.join(OUT, '二维码.png')
+    card.save(p, optimize=True)
+    return p, (0, 0, card.size[0], card.size[1])
+
+
+def verify(path, expect):
+    """整图识别：不裁切、不缩放，模拟真实长按识别的条件"""
     import cv2
     import numpy as np
     img = cv2.imdecode(np.fromfile(path, dtype=np.uint8), cv2.IMREAD_COLOR)  # cv2.imread 不认中文路径
     if img is None:
         print(os.path.basename(path), '读图失败')
         return False
-    if box:
-        x, y, w, h = box
-        img = img[max(0, y - 12):y + h + 12, max(0, x - 12):x + w + 12]
     det = cv2.QRCodeDetector()
-    for scale in (1, 2, 3):
-        im = img if scale == 1 else cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST)
+    for scale in (1, 0.6, 0.4):
+        im = img if scale == 1 else cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
         txt, _, _ = det.detectAndDecode(im)
         if txt:
             ok = txt.strip() == expect
-            print(os.path.basename(path), '解码 →', txt.strip(), '| 一致:', ok)
+            print(f'{os.path.basename(path):22s} 整图识别 → {txt.strip()} | 一致: {ok}')
             return ok
-    print(os.path.basename(path), '解码失败')
+    print(f'{os.path.basename(path):22s} 整图识别失败')
     return False
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    built = [build_vertical(), build_square(), build_og()]
+    built = [build_vertical(), build_square(), build_og(), build_qr_standalone()]
     for p, _ in built:
         print(p, os.path.getsize(p), 'B')
-    allok = all(verify(p, URL, box) for p, box in built)
+    allok = all(verify(p, URL) for p, _ in built)
     print('二维码校验：', '全部通过' if allok else '有问题')
-
-
